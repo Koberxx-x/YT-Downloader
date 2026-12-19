@@ -62,3 +62,6 @@ YTDownloaderSigning/
 
 # Artefactos locales de pruebas del actualizador
 test_release/
+
+# FFmpeg binaries: downloaded locally during the build
+vendor/ffmpeg/bin/*.exe

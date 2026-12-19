@@ -1,0 +1,20 @@
+﻿THIRD-PARTY SOFTWARE NOTICE
+
+Project: YT Downloader
+Bundled software: FFmpeg and FFprobe
+Version: n9.1-55-g7b14643730
+Build date identifier: 2026-12-18
+Provider: FFmpeg-Builds
+Repository: https://github.com/FFmpeg-Builds/FFmpeg-Builds
+Archive: ffmpeg-n9.1-55-g7b14643730-win64-lgpl-9.1.zip
+Platform: Windows x86_64
+Variant: Static LGPL build
+License: GNU Lesser General Public License v3 or later
+
+The bundled FFmpeg and FFprobe executables are third-party software.
+Their licensing terms are provided in licenses/LICENSE.txt.
+
+Build configuration and enabled external libraries can be inspected
+using the bundled executable with the -version argument.
+
+No modifications to FFmpeg or FFprobe are claimed by YT Downloader.

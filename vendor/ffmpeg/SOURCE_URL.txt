@@ -1,0 +1,23 @@
+﻿Provider repository:
+https://github.com/FFmpeg-Builds/FFmpeg-Builds
+
+Exact release:
+https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-18-12-47
+
+Archive:
+ffmpeg-n9.1-55-g7b14643730-win64-lgpl-9.1.zip
+
+Download URL:
+https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-18-12-47/ffmpeg-n9.1-55-g7b14643730-win64-lgpl-9.1.zip
+
+Executable version:
+n9.1-55-g7b14643730
+
+Platform:
+Windows x86_64
+
+Variant:
+Static LGPL
+
+SHA-256:
+42D667DF10405763DC32557D10DE7BE33FD04681EB531946474C0EDDFBCE3B55
