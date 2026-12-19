@@ -49,3 +49,13 @@ vendor/ffmpeg/bin/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Claves privadas de firma
+*private_key*
+*private*.pem
+
+# Archivos de firma locales
+*.sig
+
+# Directorio local de claves
+YTDownloaderSigning/
