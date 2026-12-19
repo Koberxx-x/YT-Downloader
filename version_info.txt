@@ -16,11 +16,11 @@ VSVersionInfo(
         '040904B0',
         [StringStruct('CompanyName', 'YT Downloader'),
          StringStruct('FileDescription', 'YT Downloader'),
-         StringStruct('FileVersion', '4.5.0'),
+         StringStruct('FileVersion', '4.5.1'),
          StringStruct('InternalName', 'YTDownloader'),
          StringStruct('OriginalFilename', 'YTDownloader.exe'),
          StringStruct('ProductName', 'YT Downloader'),
-         StringStruct('ProductVersion', '4.5.0')]
+         StringStruct('ProductVersion', '4.5.1')]
       )
     ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])

@@ -1,5 +1,5 @@
 #define MyAppName "YT Downloader"
-#define MyAppVersion "4.5.0"
+#define MyAppVersion "4.5.1"
 #define MyAppPublisher "YT Downloader"
 #define MyAppExeName "YTDownloader.exe"
 

@@ -21,7 +21,7 @@ from datetime import datetime
 # CustomTkinter, Pillow, or other third-party modules. Some libraries
 # cache the Windows temp path on their first import/use.
 APP_NAME = "YT Downloader"
-APP_VERSION = "4.5.0"
+APP_VERSION = "4.5.1"
 MAX_URL_LENGTH = 2048
 STANDARD_VIDEO_HEIGHTS = [144, 240, 360, 480, 720, 1080, 1440, 2160]
 APP_DIR = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "YTDownloader"
@@ -712,13 +712,43 @@ class YouTubeDownloader(ctk.CTk):
         ).start()
 
     def _check_app_update_worker(self, manual):
+        """Check GitHub and authenticate the signed release manifest."""
         try:
-            from updater.github_client import fetch_latest_release
-            release = fetch_latest_release(timeout=12)
+            from updater.release_updater import fetch_verified_latest_release
+            release = fetch_verified_latest_release(
+                current_version=APP_VERSION,
+                timeout=15,
+            )
             self.events.put(("app_update_check", release, None, manual))
         except Exception as exc:
-            LOGGER.warning("No se pudo comprobar actualización de YT Downloader: %s", exc)
+            LOGGER.warning("No se pudo verificar actualización de YT Downloader: %s", exc)
             self.events.put(("app_update_check", None, str(exc), manual))
+
+    def _download_app_update(self, release):
+        if getattr(self, "app_update_download_running", False):
+            return
+        self.app_update_download_running = True
+        if hasattr(self, "app_update_status_label"):
+            self.app_update_status_label.configure(text="Descargando actualización verificada...", text_color="#60a5fa")
+        threading.Thread(
+            target=self._download_app_update_worker,
+            args=(release,),
+            daemon=True,
+            name="AppUpdateDownload",
+        ).start()
+
+    def _download_app_update_worker(self, release):
+        try:
+            from updater.release_updater import download_verified_installer
+            installer_path = download_verified_installer(
+                release["installer"],
+                APP_DIR / "updates",
+                timeout=60,
+            )
+            self.events.put(("app_update_ready", str(installer_path), release, None))
+        except Exception as exc:
+            LOGGER.warning("No se pudo descargar/verificar la actualización: %s", exc)
+            self.events.put(("app_update_ready", None, release, str(exc)))
 
     def check_ytdlp_update(self):
         if getattr(self, "ytdlp_check_running", False):
@@ -2163,13 +2193,50 @@ class YouTubeDownloader(ctk.CTk):
                         if release["is_newer"]:
                             notes = release.get("body") or "No se han publicado notas para esta versión."
                             if manual or self.settings.get("notify_app_updates", True):
-                                messagebox.showinfo(
-                                    "Nueva versión disponible",
-                                    f"YT Downloader {latest} está disponible.\n\n{notes[:2500]}\n\n"
-                                    "La descarga e instalación de actualizaciones se incorporarán en una fase posterior."
+                                accepted = messagebox.askyesno(
+                                    "Nueva versión verificada",
+                                    f"YT Downloader {latest} está disponible.\n\n{notes[:2000]}\n\n"
+                                    "El manifiesto ha superado la verificación Ed25519.\n"
+                                    "¿Quieres descargar el instalador y comprobar su SHA-256?"
                                 )
+                                if accepted:
+                                    self._download_app_update(release)
                         elif manual:
                             messagebox.showinfo("Actualizaciones", f"Ya tienes la última versión ({APP_VERSION}).")
+                    continue
+
+                if kind == "app_update_ready":
+                    _, installer_path, release, error = event
+                    self.app_update_download_running = False
+                    if error:
+                        if hasattr(self, "app_update_status_label"):
+                            self.app_update_status_label.configure(
+                                text=f"Versión instalada: {APP_VERSION} · Error de descarga/verificación",
+                                text_color="#ef4444",
+                            )
+                        messagebox.showerror(
+                            "Actualización bloqueada",
+                            "No se ha podido descargar o verificar el instalador.\n\n"
+                            f"La actualización no se ejecutará.\n\n{error}",
+                        )
+                    else:
+                        accepted = messagebox.askyesno(
+                            "Instalador verificado",
+                            f"El instalador de YT Downloader {release['version']} se ha descargado.\n\n"
+                            "La firma del manifiesto, el tamaño y el SHA-256 son correctos.\n\n"
+                            "¿Quieres abrir el instalador ahora? La aplicación se cerrará si Windows lo solicita.",
+                        )
+                        if accepted:
+                            try:
+                                if os.name == "nt":
+                                    os.startfile(installer_path)
+                                else:
+                                    subprocess.Popen([installer_path], shell=False)
+                            except Exception as exc:
+                                messagebox.showerror(
+                                    "No se pudo abrir el instalador",
+                                    str(exc),
+                                )
                     continue
 
                 if kind == "ytdlp_update_check":

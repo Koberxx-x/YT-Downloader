@@ -7,7 +7,7 @@ datas = []
 binaries = []
 hiddenimports = []
 
-for package in ("customtkinter", "yt_dlp", "PIL"):
+for package in ("customtkinter", "yt_dlp", "PIL", "cryptography"):
     package_datas, package_binaries, package_hidden = collect_all(package)
     datas += package_datas
     binaries += package_binaries
