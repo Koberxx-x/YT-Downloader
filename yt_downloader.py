@@ -21,7 +21,7 @@ from datetime import datetime
 # CustomTkinter, Pillow, or other third-party modules. Some libraries
 # cache the Windows temp path on their first import/use.
 APP_NAME = "YT Downloader"
-APP_VERSION = "4.4.4"
+APP_VERSION = "4.5.0"
 MAX_URL_LENGTH = 2048
 STANDARD_VIDEO_HEIGHTS = [144, 240, 360, 480, 720, 1080, 1440, 2160]
 APP_DIR = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "YTDownloader"
@@ -190,6 +190,8 @@ class YouTubeDownloader(ctk.CTk):
                 text="La cola anterior se ha restaurado. Puedes modificarla o iniciarla."
             )
         self.after(100, self.process_queue)
+        # Check the application release asynchronously after the UI is ready.
+        self.after(1800, self.check_app_update_automatic)
 
     def on_close(self):
         if self.queue_running:
@@ -288,6 +290,7 @@ class YouTubeDownloader(ctk.CTk):
             "cookies_source": "Navegador",
             "cookies_browser": "Chrome",
             "cookies_file": "",
+            "auto_app_updates": True,
         }
         try:
             if SETTINGS_FILE.exists():
@@ -427,6 +430,22 @@ class YouTubeDownloader(ctk.CTk):
         log_actions.pack(fill="x", pady=(0, 16))
         ctk.CTkButton(log_actions, text="Abrir carpeta de registros", command=self.open_logs_folder).pack(side="left")
         ctk.CTkButton(log_actions, text="Abrir registro actual", command=self.open_current_log).pack(side="left", padx=8)
+
+        ctk.CTkLabel(scroll, text="Actualizaciones de YT Downloader", font=ctk.CTkFont(size=18, weight="bold")).pack(anchor="w", pady=(4, 8))
+        self.auto_app_updates_var = ctk.BooleanVar(value=bool(self.settings.get("auto_app_updates", True)))
+        ctk.CTkCheckBox(
+            scroll, text="Comprobar actualizaciones automáticamente al iniciar",
+            variable=self.auto_app_updates_var, command=self.save_app_update_preference
+        ).pack(anchor="w", pady=(0, 8))
+        self.app_update_status_label = ctk.CTkLabel(
+            scroll, text=f"Versión instalada: {APP_VERSION} · Canal estable",
+            text_color="#B8C2D1", wraplength=680, justify="left"
+        )
+        self.app_update_status_label.pack(anchor="w", pady=(0, 8))
+        self.check_app_update_button = ctk.CTkButton(
+            scroll, text="Buscar actualizaciones", command=self.check_app_update_manual
+        )
+        self.check_app_update_button.pack(anchor="w", pady=(0, 16))
 
         ctk.CTkLabel(scroll, text="Actualización de yt-dlp", font=ctk.CTkFont(size=18, weight="bold")).pack(anchor="w", pady=(4, 8))
         self.ytdlp_version_label = ctk.CTkLabel(scroll, text=f"Versión instalada: {yt_dlp.version.__version__}", text_color="#B8C2D1")
@@ -627,6 +646,7 @@ class YouTubeDownloader(ctk.CTk):
             "cookies_source": cookies_source,
             "cookies_browser": self.settings_cookies_browser_var.get(),
             "cookies_file": cookies_file,
+            "auto_app_updates": bool(self.auto_app_updates_var.get()),
         }
         if not self.save_settings_file():
             return
@@ -666,6 +686,39 @@ class YouTubeDownloader(ctk.CTk):
             messagebox.showinfo("Caché", "La caché se ha vaciado correctamente.")
         except Exception as exc:
             messagebox.showerror("Caché", f"No se pudo vaciar la caché:\n{exc}")
+
+    def save_app_update_preference(self):
+        self.settings["auto_app_updates"] = bool(self.auto_app_updates_var.get())
+        self.save_settings_file()
+
+    def check_app_update_automatic(self):
+        if bool(self.settings.get("auto_app_updates", True)):
+            self.check_app_update(manual=False)
+
+    def check_app_update_manual(self):
+        self.check_app_update(manual=True)
+
+    def check_app_update(self, manual=False):
+        if getattr(self, "app_update_check_running", False):
+            if manual:
+                messagebox.showinfo("Actualizaciones", "Ya hay una comprobación en curso.")
+            return
+        self.app_update_check_running = True
+        if manual:
+            self.check_app_update_button.configure(state="disabled", text="Comprobando...")
+        threading.Thread(
+            target=self._check_app_update_worker, args=(manual,), daemon=True,
+            name="AppUpdateCheck"
+        ).start()
+
+    def _check_app_update_worker(self, manual):
+        try:
+            from updater.github_client import fetch_latest_release
+            release = fetch_latest_release(timeout=12)
+            self.events.put(("app_update_check", release, None, manual))
+        except Exception as exc:
+            LOGGER.warning("No se pudo comprobar actualización de YT Downloader: %s", exc)
+            self.events.put(("app_update_check", None, str(exc), manual))
 
     def check_ytdlp_update(self):
         if getattr(self, "ytdlp_check_running", False):
@@ -2083,6 +2136,42 @@ class YouTubeDownloader(ctk.CTk):
             while True:
                 event = self.events.get_nowait()
                 kind = event[0]
+                if kind == "app_update_check":
+                    _, release, error, manual = event
+                    self.app_update_check_running = False
+                    if hasattr(self, "check_app_update_button"):
+                        self.check_app_update_button.configure(state="normal", text="Buscar actualizaciones")
+                    if error:
+                        if hasattr(self, "app_update_status_label"):
+                            self.app_update_status_label.configure(
+                                text=f"Versión instalada: {APP_VERSION} · No se pudo comprobar",
+                                text_color="#f59e0b"
+                            )
+                        if manual:
+                            messagebox.showwarning(
+                                "Actualizaciones",
+                                "No se pudo consultar GitHub. Comprueba tu conexión y que exista una Release pública.\n\n"
+                                + error
+                            )
+                    else:
+                        latest = release["version"]
+                        if hasattr(self, "app_update_status_label"):
+                            self.app_update_status_label.configure(
+                                text=f"Versión instalada: {APP_VERSION} · Última disponible: {latest}",
+                                text_color="#22c55e" if release["is_newer"] else "#B8C2D1"
+                            )
+                        if release["is_newer"]:
+                            notes = release.get("body") or "No se han publicado notas para esta versión."
+                            if manual or self.settings.get("notify_app_updates", True):
+                                messagebox.showinfo(
+                                    "Nueva versión disponible",
+                                    f"YT Downloader {latest} está disponible.\n\n{notes[:2500]}\n\n"
+                                    "La descarga e instalación de actualizaciones se incorporarán en una fase posterior."
+                                )
+                        elif manual:
+                            messagebox.showinfo("Actualizaciones", f"Ya tienes la última versión ({APP_VERSION}).")
+                    continue
+
                 if kind == "ytdlp_update_check":
                     _, current, latest, error = event
                     self.ytdlp_check_running = False

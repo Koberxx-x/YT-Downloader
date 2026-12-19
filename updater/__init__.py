@@ -1,0 +1,1 @@
+"""YT Downloader application updater."""

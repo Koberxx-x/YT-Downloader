@@ -6,7 +6,7 @@ Aplicación de escritorio para Windows desarrollada en Python con CustomTkinter 
 
 ## Versión
 
-**4.4.4** — rama base del proyecto.
+**4.5.0** — rama base del proyecto.
 
 ## Requisitos para desarrollo
 
