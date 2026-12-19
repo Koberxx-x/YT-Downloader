@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.Python
+.venv/
+venv/
+env/
+
+# Local application data and authentication
+settings.json
+queue.json
+history.json
+cookies.txt
+*cookie*
+*.sqlite
+*.sqlite3
+*.db
+
+# Logs and diagnostics
+logs/
+*.log
+crash_*.txt
+
+# Temporary files and downloads
+.tmp/
+temp/
+tmp/
+*.part
+*.ytdl
+*.temp
+
+# PyInstaller / build outputs
+build/
+dist/
+*.spec.bak
+installer_output/
+*.exe
+*.msi
+*.dll
+*.pdb
+
+# Local FFmpeg binaries (third-party executables are not committed)
+vendor/ffmpeg/bin/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
