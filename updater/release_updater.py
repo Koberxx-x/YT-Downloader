@@ -15,7 +15,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from updater.github_client import API_URL, USER_AGENT, _version_tuple
+from updater.github_client import (
+    API_URL,
+    USER_AGENT,
+    _create_ssl_context,
+    _version_tuple,
+)
 from updater.secure_manifest import (
     APP_ID,
     MAX_INSTALLER_SIZE,
@@ -51,7 +56,11 @@ def _read_url(url: str, *, limit: int, timeout: int = 20) -> bytes:
         method="GET",
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=timeout,
+            context=_create_ssl_context(),
+        ) as response:
             final = urlparse(response.geturl())
             if final.scheme != "https" or final.hostname not in {
                 "github.com", "api.github.com", "objects.githubusercontent.com",
@@ -77,7 +86,11 @@ def _get_release_payload(timeout: int = 15) -> dict:
         method="GET",
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=timeout,
+            context=_create_ssl_context(),
+        ) as response:
             raw = response.read(MAX_API_SIZE + 1)
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
@@ -191,7 +204,11 @@ def download_verified_installer(installer: dict, destination_dir: str | os.PathL
     try:
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT}, method="GET")
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response, temp_path.open("wb") as output:
+            with urllib.request.urlopen(
+                request,
+                timeout=timeout,
+                context=_create_ssl_context(),
+            ) as response, temp_path.open("wb") as output:
                 final = urlparse(response.geturl())
                 if final.scheme != "https" or final.hostname not in {
                     "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"

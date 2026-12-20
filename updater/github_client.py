@@ -9,8 +9,12 @@ from __future__ import annotations
 
 import json
 import re
+import ssl
 import urllib.error
 import urllib.request
+
+import certifi
+
 from urllib.parse import urlparse
 from typing import Any
 
@@ -22,7 +26,7 @@ API_URL = (
     f"https://api.github.com/repos/{OWNER}/{REPOSITORY}/releases/latest"
 )
 
-USER_AGENT = "YTDownloader-Updater/4.5.0"
+USER_AGENT = "YTDownloader-Updater/4.5.1"
 
 MAX_RESPONSE_SIZE = 1_000_000
 
@@ -47,6 +51,18 @@ class GitHubResponseError(GitHubUpdateError):
     """Invalid or unexpected GitHub response."""
 
 
+def _create_ssl_context() -> ssl.SSLContext:
+    """Create a secure SSL context using system and certifi roots."""
+
+    context = ssl.create_default_context()
+
+    # Add Mozilla's public CA bundle without replacing
+    # the certificates already trusted by the operating system.
+    context.load_verify_locations(cafile=certifi.where())
+
+    return context
+
+
 def _version_tuple(value: str) -> tuple[int, ...]:
     """Parse a numeric application version."""
 
@@ -58,14 +74,16 @@ def _version_tuple(value: str) -> tuple[int, ...]:
     )
 
     if not match:
-        raise ValueError(f"Formato de versión no válido: {value!r}")
+        raise ValueError(f"Formato de versiÃ³n no vÃ¡lido: {value!r}")
 
     parts = tuple(
         int(part)
         for part in match.group(1).split(".")
     )
 
+
     # Normalize versions such as 4.5 and 4.5.0.
+
     return parts + (0,) * (4 - len(parts))
 
 
@@ -98,11 +116,11 @@ def fetch_latest_release(
         _version_tuple(current_version)
     except (TypeError, ValueError) as exc:
         raise ValueError(
-            f"Versión instalada no válida: {current_version!r}"
+            f"VersiÃ³n instalada no vÃ¡lida: {current_version!r}"
         ) from exc
 
     if not isinstance(timeout, (int, float)) or timeout <= 0:
-        raise ValueError("El timeout debe ser un número positivo.")
+        raise ValueError("El timeout debe ser un nÃºmero positivo.")
 
     request = urllib.request.Request(
         API_URL,
@@ -115,13 +133,16 @@ def fetch_latest_release(
     )
 
     try:
+        ssl_context = _create_ssl_context()
+
         with urllib.request.urlopen(
             request,
             timeout=timeout,
+            context=ssl_context,
         ) as response:
             if response.status != 200:
                 raise GitHubNetworkError(
-                    f"GitHub respondió con HTTP {response.status}."
+                    f"GitHub respondiÃ³ con HTTP {response.status}."
                 )
 
             raw_data = response.read(MAX_RESPONSE_SIZE + 1)
@@ -129,18 +150,18 @@ def fetch_latest_release(
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise GitHubNotFoundError(
-                "No se encontró una Release pública. "
-                "Comprueba que el repositorio y la Release sean públicos."
+                "No se encontrÃ³ una Release pÃºblica. "
+                "Comprueba que el repositorio y la Release sean pÃºblicos."
             ) from exc
 
         if exc.code == 403 or exc.code == 429:
             raise GitHubRateLimitError(
                 "GitHub ha limitado temporalmente las consultas. "
-                "Inténtalo más tarde."
+                "IntÃ©ntalo mÃ¡s tarde."
             ) from exc
 
         raise GitHubNetworkError(
-            f"GitHub respondió con HTTP {exc.code}."
+            f"GitHub respondiÃ³ con HTTP {exc.code}."
         ) from exc
 
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
@@ -150,31 +171,31 @@ def fetch_latest_release(
 
     if len(raw_data) > MAX_RESPONSE_SIZE:
         raise GitHubResponseError(
-            "La respuesta de GitHub supera el tamaño permitido."
+            "La respuesta de GitHub supera el tamaÃ±o permitido."
         )
 
     try:
         payload = json.loads(raw_data.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise GitHubResponseError(
-            "GitHub devolvió una respuesta JSON no válida."
+            "GitHub devolviÃ³ una respuesta JSON no vÃ¡lida."
         ) from exc
 
     if not isinstance(payload, dict):
         raise GitHubResponseError(
-            "El formato de respuesta de GitHub no es válido."
+            "El formato de respuesta de GitHub no es vÃ¡lido."
         )
 
     if payload.get("draft") or payload.get("prerelease"):
         raise GitHubResponseError(
-            "La Release no es una versión estable."
+            "La Release no es una versiÃ³n estable."
         )
 
     tag = payload.get("tag_name")
 
     if not isinstance(tag, str) or not tag.strip():
         raise GitHubResponseError(
-            "La Release no contiene una etiqueta válida."
+            "La Release no contiene una etiqueta vÃ¡lida."
         )
 
     try:
@@ -182,14 +203,14 @@ def fetch_latest_release(
         current = _version_tuple(current_version)
     except ValueError as exc:
         raise GitHubResponseError(
-            f"Etiqueta de versión no válida: {tag!r}"
+            f"Etiqueta de versiÃ³n no vÃ¡lida: {tag!r}"
         ) from exc
 
     raw_assets = payload.get("assets", [])
 
     if not isinstance(raw_assets, list):
         raise GitHubResponseError(
-            "La lista de archivos de la Release no es válida."
+            "La lista de archivos de la Release no es vÃ¡lida."
         )
 
     assets = []
