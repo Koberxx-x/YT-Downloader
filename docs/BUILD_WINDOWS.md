@@ -1,90 +1,115 @@
-YT DOWNLOADER 4.4.4 - WINDOWS SELF-CONTAINED BUILD
-==================================================
+# YT Downloader 4.5.2 - Windows build
 
-This package builds an onedir Windows application and an Inno Setup installer.
-The resulting installer includes Python application dependencies plus FFmpeg and
-FFprobe. End users do not need to install Python or FFmpeg separately.
+## Overview
 
-IMPORTANT: FFmpeg is a separate third-party project. You are responsible for
-retaining its exact license notices and corresponding source/provenance material
-for the precise binary build you redistribute. This README is not legal advice.
+This project builds a self-contained Windows x64 application using
+PyInstaller in onedir mode and an Inno Setup installer.
 
-1. GET A WINDOWS X64 LGPL STATIC BUILD OF FFMPEG
-------------------------------------------------
-Start from the official FFmpeg download page:
-https://www.ffmpeg.org/download.html
+The distribution includes the Python application dependencies and the
+FFmpeg/FFprobe binaries stored under `vendor/ffmpeg/bin`.
 
-The official page links Windows builds, including BtbN builds. In the BtbN
-release assets, select the Windows x64 STATIC LGPL archive (not GPL, GPL-shared,
-nonfree, or an ARM64 archive). The archive name typically contains:
-  win64-lgpl
+End users do not need to install Python or FFmpeg separately.
 
-The BtbN build project explains the difference between LGPL and GPL variants:
-https://github.com/FFmpeg-Builds/FFmpeg-Builds
+## FFmpeg license and provenance
 
-Do not assume the word "LGPL" in an archive name alone proves compliance. Check
-the actual ffmpeg -buildconf output and keep the exact release/source reference.
+FFmpeg is a separate third-party project. Its license and source/provenance
+information must be retained when redistributing the binaries.
 
-2. PLACE THE EXECUTABLES
-------------------------
-Extract the archive. Locate ffmpeg.exe and ffprobe.exe (usually in a bin folder)
-and copy both into:
-  vendor\ffmpeg\bin\ffmpeg.exe
-  vendor\ffmpeg\bin\ffprobe.exe
+The current bundled build is identified in:
 
-3. PRESERVE LICENSE AND PROVENANCE
-----------------------------------
-Create vendor\ffmpeg\licenses\COPYING.LGPLv2.1 using the LGPLv2.1 license
-text supplied with the FFmpeg source/build. Do not substitute an unrelated copy.
+- `vendor/ffmpeg/NOTICE.txt`
+- `vendor/ffmpeg/SOURCE_URL.txt`
+- `vendor/ffmpeg/licenses/LICENSE.txt`
 
-Create vendor\ffmpeg\NOTICE.txt with at least:
-  FFmpeg project: https://ffmpeg.org/
-  Build provider: BtbN / FFmpeg-Builds
-  Exact release/tag or commit:
-  Archive filename:
-  Variant: Windows x64 static LGPL
-  Build configuration: paste the complete output of ffmpeg.exe -buildconf
+The supplied license file identifies GNU LGPL version 3. Do not rename it,
+replace it with an LGPL 2.1 notice, or describe the build as LGPL 2.1.
 
-Create vendor\ffmpeg\SOURCE_URL.txt containing the exact URL for the matching
-FFmpeg source code and build scripts for the binary release you selected. Retain
-a copy of that matching source archive and all applicable third-party notices.
-If the build provider's license terms require additional source or notices, include
-them too. Review FFmpeg's official legal guidance before public redistribution:
-https://www.ffmpeg.org/legal.html
+The NOTICE and SOURCE_URL files identify the FFmpeg build and its provenance.
+Keep these files and the applicable license notices with the distributed
+application.
 
-4. BUILD
---------
-Install Python 3 (with the Python launcher) and Inno Setup 6.
-Run build_windows.bat. It validates that both FFmpeg executables and the required
-provenance files exist, then builds dist\YTDownloader.
+Before replacing the bundled FFmpeg binaries, verify the exact build
+configuration, license, source availability and applicable third-party
+notices. Do not assume that an archive name alone proves its license.
 
-5. BRANDING INCLUDED
---------------------
-The build includes the YT Downloader logo, Windows .ico application icon,
-window title-bar icon, in-app header branding, and branded Inno Setup wizard.
-The executable embeds product/version metadata (4.4.4).
+Official references:
 
-6. CREATE THE INSTALLER
------------------------
-Open YTDownloader.iss in Inno Setup 6 and click Compile (Ctrl+F9).
-The installer is written to installer_output\YTDownloader-Setup-4.4.4.exe.
+- https://www.ffmpeg.org/download.html
+- https://www.ffmpeg.org/legal.html
+- https://github.com/FFmpeg-Builds/FFmpeg-Builds
 
-7. TEST ON A CLEAN WINDOWS MACHINE
-----------------------------------
-Install without Python or FFmpeg installed. Test MP3 conversion, MP4 merging,
-ffprobe detection, queue persistence, settings, logs, upgrade, and uninstall.
-Confirm user data in %LOCALAPPDATA%\YTDownloader is preserved.
+## Required files
 
-The application build is not considered release-ready until the exact bundled
-FFmpeg build, license notices, matching source availability, and clean-machine
-tests have all been verified.
+The following files must exist:
 
+- `vendor/ffmpeg/bin/ffmpeg.exe`
+- `vendor/ffmpeg/bin/ffprobe.exe`
+- `vendor/ffmpeg/NOTICE.txt`
+- `vendor/ffmpeg/SOURCE_URL.txt`
+- `vendor/ffmpeg/licenses/LICENSE.txt`
 
-8. YOUTUBE COOKIES (OPTIONAL)
------------------------------
-The application can use cookies from a locally signed-in browser profile or a
-user-selected cookies.txt file. Configure this under Ajustes > Acceso a YouTube.
-Cookies are authentication credentials: never include them in the installer,
-public repository, diagnostic report, or shared ZIP. Each end user must configure
-their own browser session or local cookies file. Browser cookie access may require
-closing the browser first. Cookies can expire and do not guarantee access.
+The build script checks for the required binaries and license/provenance
+files before starting the build.
+
+## Build requirements
+
+- Windows 10/11 x64
+- Python with the Python launcher (`py`)
+- Inno Setup 6
+- Dependencies listed in `requirements-build.txt`
+
+Run:
+
+```powershell
+.\build_windows.bat
+```
+
+The script creates or updates the local virtual environment and invokes
+PyInstaller using `YTDownloader.spec`.
+
+The resulting application directory is:
+
+`dist\YTDownloader`
+
+## Version metadata
+
+The application version is defined in `yt_downloader.py`.
+
+Windows executable version resources are defined in `version_info.txt`.
+The installer version and output filename are defined in `YTDownloader.iss`.
+
+Keep these values synchronized when preparing a release.
+
+## Create the installer
+
+After a successful PyInstaller build, compile `YTDownloader.iss` with
+Inno Setup 6.
+
+The installer is written to:
+
+`installer_output\YTDownloader-Setup-4.5.2.exe`
+
+## Release validation
+
+Before distributing a release:
+
+- Run the automated test suite.
+- Confirm the executable starts on Windows.
+- Verify FFmpeg and FFprobe detection.
+- Test audio conversion and video merging.
+- Test queue persistence, settings and logs.
+- Test installation, upgrade and uninstall.
+- Confirm user data under `%LOCALAPPDATA%\YTDownloader` is preserved.
+- Test the updater and verify the signed installer before execution.
+- Retain the applicable FFmpeg license and provenance material.
+
+A successful build alone does not establish that all Windows runtime
+and installation scenarios have been tested.
+
+## YouTube cookies
+
+Cookies are authentication credentials. Users must configure their own
+browser session or local `cookies.txt` file.
+
+Never include cookies in the installer, public repository, diagnostic
+report or shared archive. Cookies may expire and do not guarantee access.

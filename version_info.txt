@@ -1,8 +1,8 @@
 # UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(4, 5, 0, 0),
-    prodvers=(4, 5, 0, 0),
+    filevers=(4, 5, 2, 0),
+    prodvers=(4, 5, 2, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x4,
@@ -16,11 +16,11 @@ VSVersionInfo(
         '040904B0',
         [StringStruct('CompanyName', 'YT Downloader'),
          StringStruct('FileDescription', 'YT Downloader'),
-         StringStruct('FileVersion', '4.5.1'),
+         StringStruct('FileVersion', '4.5.2'),
          StringStruct('InternalName', 'YTDownloader'),
          StringStruct('OriginalFilename', 'YTDownloader.exe'),
          StringStruct('ProductName', 'YT Downloader'),
-         StringStruct('ProductVersion', '4.5.1')]
+         StringStruct('ProductVersion', '4.5.2')]
       )
     ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])

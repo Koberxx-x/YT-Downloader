@@ -6,7 +6,7 @@ Aplicación de escritorio para Windows desarrollada en Python con CustomTkinter 
 
 ## Versión
 
-**4.5.0** — rama base del proyecto.
+**4.5.2** — versión en preparación.
 
 ## Requisitos para desarrollo
 
@@ -26,9 +26,9 @@ pip install -r requirements-build.txt
 
 ## Compilación
 
-El proyecto utiliza PyInstaller en modo `onedir`. Antes de ejecutar `build_windows.bat`, debes colocar una compilación de FFmpeg/FFprobe adecuada en `vendor\\ffmpeg\\bin\\` y completar la documentación de procedencia y licencias exigida por `docs/BUILD_WINDOWS.md`.
+El proyecto utiliza PyInstaller en modo `onedir`. Los binarios FFmpeg/FFprobe, su licencia y su documentación de procedencia se conservan en `vendor/ffmpeg/`. Consulta `docs/BUILD_WINDOWS.md` antes de redistribuir la aplicación.
 
-**Importante:** los ejecutables de FFmpeg no se versionan en este repositorio. Tampoco se debe incluir una compilación cuya licencia o procedencia no se haya verificado.
+**Importante:** los ejecutables de FFmpeg incluidos en el proyecto son componentes de terceros. Conserva sus avisos de licencia y la información de procedencia correspondientes a la compilación distribuida.
 
 Ejecuta `build_windows.bat` y, una vez generado `dist\\YTDownloader`, compila `YTDownloader.iss` con Inno Setup 6.
 

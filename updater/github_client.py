@@ -26,7 +26,7 @@ API_URL = (
     f"https://api.github.com/repos/{OWNER}/{REPOSITORY}/releases/latest"
 )
 
-USER_AGENT = "YTDownloader-Updater/4.5.1"
+USER_AGENT = "YTDownloader-Updater/4.5.2"
 
 MAX_RESPONSE_SIZE = 1_000_000
 

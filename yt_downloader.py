@@ -21,7 +21,7 @@ from datetime import datetime
 # CustomTkinter, Pillow, or other third-party modules. Some libraries
 # cache the Windows temp path on their first import/use.
 APP_NAME = "YT Downloader"
-APP_VERSION = "4.5.1"
+APP_VERSION = "4.5.2"
 MAX_URL_LENGTH = 2048
 STANDARD_VIDEO_HEIGHTS = [144, 240, 360, 480, 720, 1080, 1440, 2160]
 APP_DIR = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "YTDownloader"
