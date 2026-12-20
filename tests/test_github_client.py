@@ -1,12 +1,15 @@
 
 import json
+import ssl
 import unittest
 import urllib.error
+
 from unittest.mock import patch, MagicMock
 
 from updater.github_client import (
     fetch_latest_release,
     _version_tuple,
+    _create_ssl_context,
     GitHubNotFoundError,
     GitHubRateLimitError,
     GitHubNetworkError,
@@ -64,7 +67,96 @@ class VersionTests(unittest.TestCase):
             _version_tuple("version-invalid")
 
 
+class SSLContextTests(unittest.TestCase):
+
+    def test_ssl_context_requires_valid_certificates(self):
+        context = _create_ssl_context()
+
+        self.assertEqual(
+            context.verify_mode,
+            ssl.CERT_REQUIRED,
+        )
+
+        self.assertTrue(context.check_hostname)
+
+    @patch("updater.github_client.certifi.where")
+    @patch("updater.github_client.ssl.create_default_context")
+    def test_certifi_bundle_is_added_to_system_context(
+        self,
+        mock_create_context,
+        mock_certifi_where,
+    ):
+        mock_context = MagicMock()
+        mock_certifi_where.return_value = "certifi-ca-bundle.pem"
+        mock_create_context.return_value = mock_context
+
+        result = _create_ssl_context()
+
+        mock_create_context.assert_called_once_with()
+
+        mock_context.load_verify_locations.assert_called_once_with(
+            cafile="certifi-ca-bundle.pem"
+        )
+
+        self.assertIs(result, mock_context)
+
+
 class GitHubReleaseTests(unittest.TestCase):
+
+    @patch("updater.github_client.urllib.request.urlopen")
+    @patch("updater.github_client._create_ssl_context")
+    def test_request_uses_ssl_context(
+        self,
+        mock_ssl_context,
+        mock_urlopen,
+    ):
+        expected_context = MagicMock()
+        mock_ssl_context.return_value = expected_context
+
+        mock_urlopen.return_value = make_response(
+            make_release()
+        )
+
+        result = fetch_latest_release("4.5.0")
+
+        self.assertTrue(result["is_newer"])
+
+        mock_urlopen.assert_called_once()
+
+        _, kwargs = mock_urlopen.call_args
+
+        self.assertIs(
+            kwargs.get("context"),
+            expected_context,
+        )
+
+        self.assertEqual(kwargs.get("timeout"), 12)
+
+    @patch("updater.github_client.urllib.request.urlopen")
+    @patch("updater.github_client._create_ssl_context")
+    def test_certificate_verification_failure_is_rejected(
+        self,
+        mock_ssl_context,
+        mock_urlopen,
+    ):
+        mock_ssl_context.return_value = MagicMock()
+
+        certificate_error = ssl.SSLCertVerificationError(
+            "certificate verify failed"
+        )
+
+        mock_urlopen.side_effect = urllib.error.URLError(
+            certificate_error
+        )
+
+        with self.assertRaises(GitHubNetworkError):
+            fetch_latest_release("4.5.0")
+
+        mock_urlopen.assert_called_once()
+
+        _, kwargs = mock_urlopen.call_args
+
+        self.assertIsNotNone(kwargs.get("context"))
 
     @patch("updater.github_client.urllib.request.urlopen")
     def test_new_release_available(self, mock_urlopen):
